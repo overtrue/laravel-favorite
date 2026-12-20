@@ -1,0 +1,40 @@
+name: Generate maintenance Composer lock
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  generate-lock:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'maintenance/guzzle-security-20261221'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+      - name: Resolve targeted security updates
+        run: composer update guzzlehttp/guzzle guzzlehttp/psr7 symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing --with-all-dependencies --minimal-changes --no-install --no-interaction --no-scripts --no-plugins
+      - name: Validate Composer metadata
+        run: composer validate --strict
+      - name: Audit production dependencies
+        run: composer audit --locked --no-dev
+      - name: Audit all dependencies
+        run: composer audit --locked
+      - name: Record lock checksum
+        run: sha256sum composer.lock > composer.lock.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-composer-lock
+          path: |
+            composer.lock
+            composer.lock.sha256
+          if-no-files-found: error
+          retention-days: 3
