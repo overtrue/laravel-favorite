@@ -44,24 +44,26 @@ jobs:
               run: ./vendor/bin/phpunit --do-not-fail-on-warning --do-not-fail-on-deprecation
 
     framework-compatibility:
-        name: Laravel ${{ matrix.framework.laravel }} / PHP ${{ matrix.php_version }} / ${{ matrix.dependencies }}
+        name: Laravel ${{ matrix.framework.laravel }} / PHP ${{ matrix.framework.php }} / ${{ matrix.dependencies }}
         strategy:
             fail-fast: false
             matrix:
-                php_version: ['8.3', '8.6']
                 dependencies: [lowest, highest]
                 framework:
-                    - {laravel: '10', testbench: '8'}
-                    - {laravel: '11', testbench: '9'}
-                    - {laravel: '12', testbench: '10'}
-                    - {laravel: '13', testbench: '11'}
+                    - {laravel: '10', testbench: '8', php: '8.3'}
+                    - {laravel: '11', testbench: '9', php: '8.3'}
+                    - {laravel: '11', testbench: '9', php: '8.4'}
+                    - {laravel: '12', testbench: '10', php: '8.3'}
+                    - {laravel: '12', testbench: '10', php: '8.5'}
+                    - {laravel: '13', testbench: '11', php: '8.3'}
+                    - {laravel: '13', testbench: '11', php: '8.6'}
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
             - name: Setup PHP environment
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: ${{ matrix.php_version }}
+                  php-version: ${{ matrix.framework.php }}
                   coverage: xdebug
                   tools: composer:v2
             - name: Resolve framework-specific dependencies
@@ -70,6 +72,8 @@ jobs:
                   TESTBENCH_VERSION: ${{ matrix.framework.testbench }}
                   DEPENDENCIES: ${{ matrix.dependencies }}
               run: |
+                  # Resolve against the actual runner PHP in this disposable checkout.
+                  composer config --unset platform.php
                   args=()
                   if [[ "$DEPENDENCIES" == "lowest" ]]; then
                       args+=(--prefer-lowest)
