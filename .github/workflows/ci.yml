@@ -19,8 +19,9 @@ jobs:
               run: composer check-style
     phpunit:
         strategy:
+            fail-fast: false
             matrix:
-                php_version: [8.3, 8.4, 8.5]
+                php_version: ['8.3', '8.4', '8.5', '8.6']
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
@@ -31,5 +32,54 @@ jobs:
                   coverage: xdebug
             - name: Install dependencies
               run: composer install
+            - name: Validate Composer metadata
+              run: composer validate --strict
+            - name: Check platform requirements
+              run: composer check-platform-reqs
+            - name: Audit production dependencies
+              run: composer audit --locked --no-dev
+            - name: Audit all dependencies
+              run: composer audit --locked
+            - name: PHPUnit check
+              run: ./vendor/bin/phpunit --do-not-fail-on-warning --do-not-fail-on-deprecation
+
+    framework-compatibility:
+        name: Laravel ${{ matrix.framework.laravel }} / PHP ${{ matrix.php_version }} / ${{ matrix.dependencies }}
+        strategy:
+            fail-fast: false
+            matrix:
+                php_version: ['8.3', '8.6']
+                dependencies: [lowest, highest]
+                framework:
+                    - {laravel: '10', testbench: '8'}
+                    - {laravel: '11', testbench: '9'}
+                    - {laravel: '12', testbench: '10'}
+                    - {laravel: '13', testbench: '11'}
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - name: Setup PHP environment
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php_version }}
+                  coverage: xdebug
+                  tools: composer:v2
+            - name: Resolve framework-specific dependencies
+              env:
+                  LARAVEL_VERSION: ${{ matrix.framework.laravel }}
+                  TESTBENCH_VERSION: ${{ matrix.framework.testbench }}
+                  DEPENDENCIES: ${{ matrix.dependencies }}
+              run: |
+                  args=()
+                  if [[ "$DEPENDENCIES" == "lowest" ]]; then
+                      args+=(--prefer-lowest)
+                  fi
+                  composer update --with "laravel/framework:^${LARAVEL_VERSION}.0" --with "orchestra/testbench:^${TESTBENCH_VERSION}.0" --prefer-stable --no-interaction --prefer-dist "${args[@]}"
+            - name: Check platform requirements
+              run: composer check-platform-reqs
+            - name: Audit production dependencies
+              run: composer audit --locked --no-dev
+            - name: Audit all dependencies
+              run: composer audit --locked
             - name: PHPUnit check
               run: ./vendor/bin/phpunit --do-not-fail-on-warning --do-not-fail-on-deprecation
