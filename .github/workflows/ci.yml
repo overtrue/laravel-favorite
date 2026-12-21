@@ -50,9 +50,6 @@ jobs:
             matrix:
                 dependencies: [lowest, highest]
                 framework:
-                    - {laravel: '10', testbench: '8', php: '8.3'}
-                    - {laravel: '11', testbench: '9', php: '8.3'}
-                    - {laravel: '11', testbench: '9', php: '8.4'}
                     - {laravel: '12', testbench: '10', php: '8.3'}
                     - {laravel: '12', testbench: '10', php: '8.5'}
                     - {laravel: '13', testbench: '11', php: '8.3'}
