@@ -1,0 +1,37 @@
+name: Temporary CommonMark lock refresh
+on:
+  push:
+    branches: [maintenance/guzzle-security-20261221]
+    paths: ['.github/workflows/commonmark-lock-refresh.yml']
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - name: Generate targeted lock update
+        run: |
+          composer update league/commonmark --with 'league/commonmark:>=2.11.1' --with-dependencies --no-install --no-scripts --no-plugins --no-interaction --prefer-dist
+          composer validate --strict
+          composer show --locked league/commonmark
+          sha256sum composer.lock
+      - name: Audit production dependencies
+        run: composer audit --locked --no-dev
+      - name: Audit all dependencies
+        run: composer audit --locked
+      - name: Upload generated lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: commonmark-generated-lock
+          path: composer.lock
+          if-no-files-found: error
+          retention-days: 3
