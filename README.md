@@ -10,6 +10,22 @@
 
 [![Sponsor me](https://github.com/overtrue/overtrue/blob/master/sponsor-me-button-s.svg?raw=true)](https://github.com/sponsors/overtrue)
 
+## Requirements
+
+- PHP `>= 8.3` (`^8.3`)
+- Laravel `12.x` or `13.x`
+
+## Upgrade
+
+### v7.0.0
+
+This release is a **major** version bump and drops support for end-of-life Laravel **9**, **10**, and **11**. Upgrade only if your application runs Laravel **12** or **13** on PHP **8.3+**.
+
+- **Laravel**: `composer.json` now requires `laravel/framework` `^12.0|^13.0` only. Stay on `v6.x` if you still use Laravel 9–11.
+- **PHP**: minimum PHP is **8.3** (`^8.3`).
+- **Guzzle security**: `composer.json` declares a `conflict` against Guzzle versions affected by [GHSA-jxpx-53gf-mvvw](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw) (`>=7.0.0 <7.19.1 || >=8.0.0 <8.8.1`). Resolve dependencies so transitive Guzzle is **7.19.1+** or **8.8.1+**.
+- **Lockfile**: the bundled `composer.lock` pins patched transitive dependencies (including Guzzle and CommonMark **2.11.1+** for [GHSA-3jp3-hwvj-8g9p](https://github.com/thephpleague/commonmark/security/advisories/GHSA-3jp3-hwvj-8g9p)).
+
 ## Installing
 
 ```shell

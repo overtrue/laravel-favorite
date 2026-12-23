@@ -10,7 +10,10 @@
     ],
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^9.0|^10.0|^11.0|^12.0|^13.0"
+        "laravel/framework": "^12.0|^13.0"
+    },
+    "conflict": {
+        "guzzlehttp/guzzle": ">=7.0.0 <7.19.1 || >=8.0.0 <8.8.1"
     },
     "autoload": {
         "psr-4": {
@@ -24,8 +27,8 @@
     },
     "require-dev": {
         "mockery/mockery": "^1.4.4",
-        "phpunit/phpunit": "^10.0.0|^11.5.3",
-        "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^11.5.3",
+        "orchestra/testbench": "^10.0|^11.0",
         "friendsofphp/php-cs-fixer": "^3.5",
         "brainmaestro/composer-git-hooks": "dev-master",
         "laravel/pint": "^1.2"
