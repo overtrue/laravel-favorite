@@ -24,7 +24,7 @@ Favorite / collect-style interactions for Eloquent models.
 
 ## Compatibility Targets
 - Laravel: **^12|^13** (from v7.0.0; v6.x supports ^9|^10|^11|^12|^13)
-- PHP: **^8.2** (Laravel 13 requires PHP 8.3+)
+- PHP: **^8.3**
 
 ## Local Development
 ```bash
