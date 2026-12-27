@@ -95,8 +95,11 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                laravel: ['12.77.0', '13.46.0']
-                guzzle: ['7.19.1', '8.8.1']
+                # Laravel 12.77.0 requires Guzzle ^7.8.2; only Laravel 13 supports both majors here.
+                include:
+                    - {laravel: '12.77.0', guzzle: '7.19.1'}
+                    - {laravel: '13.46.0', guzzle: '7.19.1'}
+                    - {laravel: '13.46.0', guzzle: '8.8.1'}
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
