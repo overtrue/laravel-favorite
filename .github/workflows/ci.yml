@@ -89,3 +89,34 @@ jobs:
               run: composer audit --locked
             - name: PHPUnit check
               run: ./vendor/bin/phpunit --do-not-fail-on-warning --do-not-fail-on-deprecation
+
+    consumer-dependency-boundaries:
+        name: Consumer / Laravel ${{ matrix.laravel }} / Guzzle ${{ matrix.guzzle }}
+        strategy:
+            fail-fast: false
+            matrix:
+                laravel: ['12.77.0', '13.46.0']
+                guzzle: ['7.19.1', '8.8.1']
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - name: Setup PHP environment
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.3'
+                  tools: composer:v2
+            - name: Resolve production dependencies as an independent consumer
+              env:
+                  LARAVEL_VERSION: ${{ matrix.laravel }}
+                  GUZZLE_VERSION: ${{ matrix.guzzle }}
+              run: |
+                  consumer_dir="$(mktemp -d)"
+                  cd "$consumer_dir"
+                  composer init --name=maintenance/favorite-consumer --no-interaction
+                  composer config repositories.local path "$GITHUB_WORKSPACE"
+                  composer require 'overtrue/laravel-favorite:@dev' "laravel/framework:${LARAVEL_VERSION}" "guzzlehttp/guzzle:${GUZZLE_VERSION}" --prefer-dist --no-interaction
+                  composer check-platform-reqs --no-dev
+                  composer audit --locked --no-dev
+                  composer show overtrue/laravel-favorite
+                  composer show laravel/framework
+                  composer show guzzlehttp/guzzle
