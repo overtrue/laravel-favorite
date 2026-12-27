@@ -75,7 +75,12 @@ jobs:
                   if [[ "$DEPENDENCIES" == "lowest" ]]; then
                       args+=(--prefer-lowest)
                   fi
-                  composer update --with "laravel/framework:^${LARAVEL_VERSION}.0" --with "orchestra/testbench:^${TESTBENCH_VERSION}.0" --prefer-stable --no-interaction --prefer-dist "${args[@]}"
+                  case "$LARAVEL_VERSION" in
+                      12) laravel_constraint="^12.77.0" ;;
+                      13) laravel_constraint="^13.46.0" ;;
+                      *) exit 1 ;;
+                  esac
+                  composer update --with "laravel/framework:${laravel_constraint}" --with "orchestra/testbench:^${TESTBENCH_VERSION}.0" --prefer-stable --no-interaction --prefer-dist "${args[@]}"
             - name: Check platform requirements
               run: composer check-platform-reqs
             - name: Audit production dependencies
