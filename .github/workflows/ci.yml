@@ -91,22 +91,24 @@ jobs:
               run: ./vendor/bin/phpunit --do-not-fail-on-warning --do-not-fail-on-deprecation
 
     consumer-dependency-boundaries:
-        name: Consumer / Laravel ${{ matrix.laravel }} / Guzzle ${{ matrix.guzzle }}
+        name: Consumer / PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / Guzzle ${{ matrix.guzzle }}
         strategy:
             fail-fast: false
             matrix:
                 # Laravel 12.77.0 requires Guzzle ^7.8.2; only Laravel 13 supports both majors here.
                 include:
-                    - {laravel: '12.77.0', guzzle: '7.19.1'}
-                    - {laravel: '13.46.0', guzzle: '7.19.1'}
-                    - {laravel: '13.46.0', guzzle: '8.8.1'}
+                    - {php: '8.3', laravel: '12.77.0', guzzle: '7.19.1'}
+                    - {php: '8.5', laravel: '12.77.0', guzzle: '7.19.1'}
+                    - {php: '8.3', laravel: '13.46.0', guzzle: '7.19.1'}
+                    - {php: '8.3', laravel: '13.46.0', guzzle: '8.8.1'}
+                    - {php: '8.6', laravel: '13.49.0', guzzle: '8.8.1'}
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
             - name: Setup PHP environment
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: '8.3'
+                  php-version: ${{ matrix.php }}
                   tools: composer:v2
             - name: Resolve production dependencies as an independent consumer
               env:
@@ -117,9 +119,16 @@ jobs:
                   cd "$consumer_dir"
                   composer init --name=maintenance/favorite-consumer --no-interaction
                   composer config repositories.local path "$GITHUB_WORKSPACE"
-                  composer require 'overtrue/laravel-favorite:@dev' "laravel/framework:${LARAVEL_VERSION}" "guzzlehttp/guzzle:${GUZZLE_VERSION}" --prefer-dist --no-interaction
+                  composer require 'overtrue/laravel-favorite:@dev' "laravel/framework:${LARAVEL_VERSION}" "guzzlehttp/guzzle:${GUZZLE_VERSION}" 'egulias/email-validator:4.0.7' 'league/commonmark:2.12.0' --prefer-dist --no-interaction --no-scripts
                   composer check-platform-reqs --no-dev
                   composer audit --locked --no-dev
                   composer show overtrue/laravel-favorite
                   composer show laravel/framework
                   composer show guzzlehttp/guzzle
+                  composer show egulias/email-validator
+                  composer show league/commonmark
+                  php -r '$lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR); $packages = array_column($lock["packages"], null, "name"); if (($packages["overtrue/laravel-favorite"]["dist"]["type"] ?? null) !== "path" || ltrim($packages["laravel/framework"]["version"] ?? "", "v") !== getenv("LARAVEL_VERSION") || ($packages["guzzlehttp/guzzle"]["version"] ?? null) !== getenv("GUZZLE_VERSION") || ($packages["egulias/email-validator"]["version"] ?? null) !== "4.0.7" || ($packages["league/commonmark"]["version"] ?? null) !== "2.12.0") { exit(1); }'
+                  php -r 'require "vendor/autoload.php"; exit(class_exists("Overtrue\\LaravelFavorite\\FavoriteServiceProvider") ? 0 : 1);'
+                  # Verify the package conflict independently of Composer advisory blocking.
+                  composer prohibits --locked egulias/email-validator 4.0.5 | grep -E 'overtrue/laravel-favorite.*conflicts'
+                  composer prohibits --locked league/commonmark 2.11.5 | grep -E 'overtrue/laravel-favorite.*conflicts'
